@@ -29,7 +29,7 @@ func testAccErrorCheckSkip(t *testing.T) resource.ErrorCheckFunc {
 	)
 }
 
-func TestAccUser_serial(t *testing.T) {
+func TestAccMQUser_serial(t *testing.T) {
 	testCases := map[string]func(t *testing.T){
 		"basic": testAccUser_basic,
 		// "disappears": testAccAccountRegistration_disappears,
@@ -117,9 +117,9 @@ func testAccCheckUserExists(ctx context.Context, resourceName string) resource.T
 func testAccConfigUser_basic() string {
 	return `
 resource "aws_mq_user" "test" {
-	broker_id = "<WRITE_YOUR_BROKER_ID_HERE>"
-	username = "testuser"
-	password = "v98jxV3U0288"
+  broker_id = "<WRITE_YOUR_BROKER_ID_HERE>"
+  username  = "testuser"
+  password  = "v98jxV3U0288"
 }
 `
 }
