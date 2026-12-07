@@ -262,7 +262,7 @@ The following arguments are required:
 The following arguments are optional:
 
 * `application_configuration` - (Optional) Application configuration. See [`application_configuration` Block](#application_configuration-block) below.
-* `application_maintenance_configuration` - (Optional) The application's maintenance window configuration. See [`application_maintenance_configuration` Block](#application_maintenance_configuration-block) below.
+* `application_maintenance_configuration` - (Optional) The application's maintenance window configuration. Supported only for Flink-based applications. See [`application_maintenance_configuration` Block](#application_maintenance_configuration-block) below.
 * `application_mode` - (Optional) Application's mode. Valid values are `STREAMING`, `INTERACTIVE`.
 * `cloudwatch_logging_options` - (Optional) CloudWatch log stream to monitor application configuration errors. See [`cloudwatch_logging_options` Block](#cloudwatch_logging_options-block) below.
 * `description` - (Optional) Summary description of the application.

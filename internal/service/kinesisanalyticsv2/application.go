@@ -788,6 +788,7 @@ func resourceApplication() *schema.Resource {
 									"application_configuration.0.flink_application_configuration",
 									"application_configuration.0.run_configuration",
 									"application_configuration.0.vpc_configuration",
+									"application_maintenance_configuration",
 								},
 							},
 							names.AttrVPCConfiguration: {
@@ -826,10 +827,11 @@ func resourceApplication() *schema.Resource {
 					},
 				},
 				"application_maintenance_configuration": {
-					Type:     schema.TypeList,
-					Optional: true,
-					Computed: true,
-					MaxItems: 1,
+					Type:          schema.TypeList,
+					Optional:      true,
+					Computed:      true,
+					MaxItems:      1,
+					ConflictsWith: []string{"application_configuration.0.sql_application_configuration"},
 					Elem: &schema.Resource{
 						Schema: map[string]*schema.Schema{
 							"application_maintenance_window_start_time": {
