@@ -965,7 +965,7 @@ func resourceApplicationCreate(ctx context.Context, d *schema.ResourceData, meta
 
 		if applicationMaintenanceConfigurationUpdate != nil {
 			input := &kinesisanalyticsv2.UpdateApplicationMaintenanceConfigurationInput{
-				ApplicationName:                            aws.String(applicationName),
+				ApplicationName: aws.String(applicationName),
 				ApplicationMaintenanceConfigurationUpdate: applicationMaintenanceConfigurationUpdate,
 			}
 
@@ -1509,7 +1509,7 @@ func resourceApplicationUpdate(ctx context.Context, d *schema.ResourceData, meta
 
 		if applicationMaintenanceConfigurationUpdate != nil {
 			input := &kinesisanalyticsv2.UpdateApplicationMaintenanceConfigurationInput{
-				ApplicationName:                            aws.String(applicationName),
+				ApplicationName: aws.String(applicationName),
 				ApplicationMaintenanceConfigurationUpdate: applicationMaintenanceConfigurationUpdate,
 			}
 

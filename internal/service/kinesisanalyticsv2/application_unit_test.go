@@ -160,3 +160,106 @@ func TestFlattenApplicationSystemRollbackConfigurationIntoState(t *testing.T) {
 		})
 	}
 }
+
+const maintenanceConfigurationAttribute = "application_maintenance_configuration"
+
+func TestApplicationMaintenanceConfigurationSchemaLeavesUnconfiguredApplicationsWithoutDiff(t *testing.T) {
+	t.Parallel()
+
+	block, ok := resourceApplication().SchemaMap()[maintenanceConfigurationAttribute]
+	if !ok {
+		t.Fatalf("attribute %q missing", maintenanceConfigurationAttribute)
+	}
+
+	type want struct {
+		Type               schema.ValueType
+		Optional, Computed bool
+		MaxItems           int
+	}
+	got := want{Type: block.Type, Optional: block.Optional, Computed: block.Computed, MaxItems: block.MaxItems}
+	if diff := cmp.Diff(want{Type: schema.TypeList, Optional: true, Computed: true, MaxItems: 1}, got); diff != "" {
+		t.Errorf("-want +got:\n%s", diff)
+	}
+}
+
+func TestExpandApplicationMaintenanceConfigurationUpdate(t *testing.T) {
+	t.Parallel()
+
+	type args struct {
+		block []any
+	}
+	type want struct {
+		Update *awstypes.ApplicationMaintenanceConfigurationUpdate
+	}
+	cases := map[string]struct {
+		args args
+		want want
+	}{
+		"Unset": {
+			args: args{block: []any{}},
+			want: want{},
+		},
+		"StartTimeOnly": {
+			args: args{block: []any{map[string]any{
+				"application_maintenance_window_start_time": "22:30",
+				"application_maintenance_window_end_time":   "06:30",
+			}}},
+			want: want{Update: &awstypes.ApplicationMaintenanceConfigurationUpdate{ApplicationMaintenanceWindowStartTimeUpdate: new("22:30")}},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got := want{Update: expandApplicationMaintenanceConfigurationUpdate(tc.args.block)}
+			if diff := cmp.Diff(tc.want, got, cmpopts.IgnoreUnexported(awstypes.ApplicationMaintenanceConfigurationUpdate{})); diff != "" {
+				t.Errorf("-want +got:\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestFlattenApplicationMaintenanceConfigurationDescriptionIntoState(t *testing.T) {
+	t.Parallel()
+
+	type args struct {
+		description *awstypes.ApplicationMaintenanceConfigurationDescription
+	}
+	type want struct {
+		Block []any
+	}
+	cases := map[string]struct {
+		args args
+		want want
+	}{
+		"NotReturned": {
+			args: args{},
+			want: want{},
+		},
+		"Returned": {
+			args: args{description: &awstypes.ApplicationMaintenanceConfigurationDescription{
+				ApplicationMaintenanceWindowStartTime: new("22:30"),
+				ApplicationMaintenanceWindowEndTime:   new("06:30"),
+			}},
+			want: want{Block: []any{map[string]any{
+				"application_maintenance_window_start_time": "22:30",
+				"application_maintenance_window_end_time":   "06:30",
+			}}},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			d := schema.TestResourceDataRaw(t, resourceApplication().SchemaMap(), map[string]any{})
+			if err := d.Set(maintenanceConfigurationAttribute, flattenApplicationMaintenanceConfigurationDescription(tc.args.description)); err != nil {
+				t.Fatalf("setting %s: %s", maintenanceConfigurationAttribute, err)
+			}
+
+			got := want{Block: d.Get(maintenanceConfigurationAttribute).([]any)}
+			if diff := cmp.Diff(tc.want, got, cmpopts.EquateEmpty()); diff != "" {
+				t.Errorf("-want +got:\n%s", diff)
+			}
+		})
+	}
+}

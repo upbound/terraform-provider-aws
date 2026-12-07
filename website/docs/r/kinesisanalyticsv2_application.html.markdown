@@ -562,7 +562,7 @@ The `vpc_configuration` configuration block supports the following arguments:
 
 The `application_maintenance_configuration` configuration block supports the following arguments:
 
-* `application_maintenance_window_start_time` - (Required) The weekly maintenance window start time in `HH:MM` 24-hour format.
+* `application_maintenance_window_start_time` - (Required) Start time, in UTC, of the daily eight-hour maintenance window, in `HH:MM` 24-hour format.
 
 ### `cloudwatch_logging_options` Block
 
@@ -618,7 +618,7 @@ The `cloudwatch_logging_options` block exports the following attributes in addit
 
 The `application_maintenance_configuration` block exports the following attributes in addition to the arguments above:
 
-* `application_maintenance_window_end_time` - The weekly maintenance window end time.
+* `application_maintenance_window_end_time` - End time of the daily maintenance window.
 
 ## Timeouts
 
