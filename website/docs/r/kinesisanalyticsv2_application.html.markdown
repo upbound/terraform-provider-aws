@@ -262,6 +262,7 @@ The following arguments are required:
 The following arguments are optional:
 
 * `application_configuration` - (Optional) Application configuration. See [`application_configuration` Block](#application_configuration-block) below.
+* `application_maintenance_configuration` - (Optional) The application's maintenance window configuration. Supported only for Flink-based applications. See [`application_maintenance_configuration` Block](#application_maintenance_configuration-block) below.
 * `application_mode` - (Optional) Application's mode. Valid values are `STREAMING`, `INTERACTIVE`.
 * `cloudwatch_logging_options` - (Optional) CloudWatch log stream to monitor application configuration errors. See [`cloudwatch_logging_options` Block](#cloudwatch_logging_options-block) below.
 * `description` - (Optional) Summary description of the application.
@@ -557,6 +558,12 @@ The `vpc_configuration` configuration block supports the following arguments:
 * `security_group_ids` - (Required) [Security Group](/docs/providers/aws/r/security_group.html) IDs used by the VPC configuration.
 * `subnet_ids` - (Required) [Subnet](/docs/providers/aws/r/subnet.html) IDs used by the VPC configuration.
 
+### `application_maintenance_configuration` Block
+
+The `application_maintenance_configuration` configuration block supports the following arguments:
+
+* `application_maintenance_window_start_time` - (Required) Start time, in UTC, of the daily eight-hour maintenance window, in `HH:MM` 24-hour format.
+
 ### `cloudwatch_logging_options` Block
 
 The `cloudwatch_logging_options` configuration block supports the following arguments:
@@ -606,6 +613,12 @@ The `vpc_configuration` block exports the following attributes in addition to th
 The `cloudwatch_logging_options` block exports the following attributes in addition to the arguments above:
 
 * `cloudwatch_logging_option_id` - Identifier of the CloudWatch logging option.
+
+### `application_maintenance_configuration` Block
+
+The `application_maintenance_configuration` block exports the following attributes in addition to the arguments above:
+
+* `application_maintenance_window_end_time` - End time of the daily maintenance window.
 
 ## Timeouts
 
