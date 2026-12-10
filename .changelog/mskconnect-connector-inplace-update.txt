@@ -1,0 +1,3 @@
+```release-note:enhancement
+resource/aws_mskconnect_connector: Support in-place updates to `plugin` and `worker_configuration` instead of requiring resource replacement
+```
