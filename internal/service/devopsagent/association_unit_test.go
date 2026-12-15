@@ -473,7 +473,7 @@ func TestAssociationResourceModelAutoFlex(t *testing.T) {
 	}
 }
 
-func TestKeepSourceAWSExternalID(t *testing.T) {
+func TestKeepSourceExternalID(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
@@ -539,11 +539,11 @@ func TestKeepSourceAWSExternalID(t *testing.T) {
 			t.Parallel()
 
 			got := tc.got
-			if diags := keepSourceAWSExternalID(ctx, tc.prior, &got); diags.HasError() {
-				t.Fatalf("keepSourceAWSExternalID() error = %v", diags)
+			if diags := keepSourceExternalID(ctx, tc.prior, &got); diags.HasError() {
+				t.Fatalf("keepSourceExternalID() error = %v", diags)
 			}
 			if diff := cmp.Diff(tc.want, got); diff != "" {
-				t.Errorf("keepSourceAWSExternalID() mismatch (-want +got):\n%s", diff)
+				t.Errorf("keepSourceExternalID() mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

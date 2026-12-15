@@ -229,7 +229,7 @@ func (r *associationResource) Create(ctx context.Context, req resource.CreateReq
 
 	prior := plan
 	smerr.AddEnrich(ctx, &resp.Diagnostics, plan.flatten(ctx, out.Association))
-	smerr.AddEnrich(ctx, &resp.Diagnostics, keepSourceAWSExternalID(ctx, prior, &plan))
+	smerr.AddEnrich(ctx, &resp.Diagnostics, keepSourceExternalID(ctx, prior, &plan))
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -258,7 +258,7 @@ func (r *associationResource) Read(ctx context.Context, req resource.ReadRequest
 
 	prior := state
 	smerr.AddEnrich(ctx, &resp.Diagnostics, state.flatten(ctx, out.Association))
-	smerr.AddEnrich(ctx, &resp.Diagnostics, keepSourceAWSExternalID(ctx, prior, &state))
+	smerr.AddEnrich(ctx, &resp.Diagnostics, keepSourceExternalID(ctx, prior, &state))
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -291,7 +291,7 @@ func (r *associationResource) Update(ctx context.Context, req resource.UpdateReq
 
 	prior := plan
 	smerr.AddEnrich(ctx, &resp.Diagnostics, plan.flatten(ctx, out.Association))
-	smerr.AddEnrich(ctx, &resp.Diagnostics, keepSourceAWSExternalID(ctx, prior, &plan))
+	smerr.AddEnrich(ctx, &resp.Diagnostics, keepSourceExternalID(ctx, prior, &plan))
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -430,13 +430,13 @@ func (m *associationResourceModel) flatten(ctx context.Context, association *aws
 	return diags
 }
 
-// keepSourceAWSExternalID copies the configured external ID into the flattened
+// keepSourceExternalID copies the configured external ID into the flattened
 // model when the service does not return one, so the value from the plan or
 // prior state does not drift to null.
-func keepSourceAWSExternalID(ctx context.Context, prior associationResourceModel, got *associationResourceModel) diag.Diagnostics {
+func keepSourceExternalID(ctx context.Context, prior associationResourceModel, got *associationResourceModel) diag.Diagnostics {
 	var diags diag.Diagnostics
 
-	priorExternalID := sourceAWSExternalID(ctx, prior, &diags)
+	priorExternalID := sourceExternalID(ctx, prior, &diags)
 	if diags.HasError() || priorExternalID.IsNull() || priorExternalID.IsUnknown() {
 		return diags
 	}
@@ -458,7 +458,7 @@ func keepSourceAWSExternalID(ctx context.Context, prior associationResourceModel
 	return diags
 }
 
-func sourceAWSExternalID(ctx context.Context, model associationResourceModel, diags *diag.Diagnostics) types.String {
+func sourceExternalID(ctx context.Context, model associationResourceModel, diags *diag.Diagnostics) types.String {
 	configuration, d := model.Configuration.ToPtr(ctx)
 	diags.Append(d...)
 	if diags.HasError() || configuration == nil {
