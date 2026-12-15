@@ -1,11 +1,12 @@
 resource "aws_devopsagent_association" "test" {
-  agent_space_id = var.DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID
-  service_id     = var.DEVOPSAGENT_CONSTELLATION_SERVICE_ID
+  agent_space_id = var.DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID
+  service_id     = "aws"
 
   configuration {
-    agentspace {
-      target_agent_space_arn = var.DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN
-      relationship_type      = "lead"
+    source_aws {
+      account_id         = var.DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID
+      account_type       = "source"
+      assumable_role_arn = var.DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN
     }
   }
 }

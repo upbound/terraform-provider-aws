@@ -39,9 +39,9 @@ const associationPropagationTimeout = 2 * time.Minute
 // @ImportIDHandler("associationImportID")
 // @Testing(hasNoPreExistingResource=true, importStateIdFunc="testAccAssociationImportStateID", importStateIdAttribute="association_id")
 // @Testing(identityRegionOverrideTest=false)
-// @Testing(requireEnvVarValue="DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID")
-// @Testing(requireEnvVarValue="DEVOPSAGENT_CONSTELLATION_SERVICE_ID")
-// @Testing(requireEnvVarValue="DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN")
+// @Testing(requireEnvVarValue="DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")
+// @Testing(requireEnvVarValue="DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")
+// @Testing(requireEnvVarValue="DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")
 func newAssociationResource(_ context.Context) (resource.ResourceWithConfigure, error) {
 	return &associationResource{}, nil
 }
@@ -65,7 +65,7 @@ func (r *associationResource) Schema(ctx context.Context, _ resource.SchemaReque
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"service_id": schema.StringAttribute{
-				Description:   "Identifier of the service. Use `aws` for AWS account associations, or the identifier of an existing service registration for other service types, such as the `agentspace` service registration of a constellation role.",
+				Description:   "Identifier of the service. Use `aws` for AWS account associations.",
 				Required:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
@@ -81,40 +81,12 @@ func (r *associationResource) Schema(ctx context.Context, _ resource.SchemaReque
 				Validators:  []validator.List{listvalidator.IsRequired(), listvalidator.SizeAtMost(1)},
 				NestedObject: schema.NestedBlockObject{
 					Blocks: map[string]schema.Block{
-						"agentspace": schema.ListNestedBlock{
-							Description: "Constellation connection to another Agent Space.",
-							CustomType:  fwtypes.NewListNestedObjectTypeOf[associationAgentSpaceModel](ctx),
-							Validators: []validator.List{
-								listvalidator.SizeAtMost(1),
-								listvalidator.ExactlyOneOf(
-									path.MatchRelative().AtParent().AtName("aws"),
-									path.MatchRelative().AtParent().AtName("source_aws"),
-								),
-							},
-							PlanModifiers: []planmodifier.List{requiresReplaceOnBlockPresenceChange()},
-							NestedObject: schema.NestedBlockObject{
-								Attributes: map[string]schema.Attribute{
-									"relationship_type": schema.StringAttribute{
-										Description:   "Role of the local Agent Space in the relationship.",
-										CustomType:    fwtypes.StringEnumType[awstypes.AgentSpaceRelationshipType](),
-										Required:      true,
-										PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
-									},
-									"target_agent_space_arn": schema.StringAttribute{
-										Description:   "ARN of the Agent Space on the other side of the connection.",
-										Required:      true,
-										PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
-									},
-								},
-							},
-						},
 						"aws": schema.ListNestedBlock{
 							Description: "Association of the AWS account that hosts the Agent Space.",
 							CustomType:  fwtypes.NewListNestedObjectTypeOf[associationAWSModel](ctx),
 							Validators: []validator.List{
 								listvalidator.SizeAtMost(1),
 								listvalidator.ExactlyOneOf(
-									path.MatchRelative().AtParent().AtName("agentspace"),
 									path.MatchRelative().AtParent().AtName("source_aws"),
 								),
 							},
@@ -156,7 +128,6 @@ func (r *associationResource) Schema(ctx context.Context, _ resource.SchemaReque
 							Validators: []validator.List{
 								listvalidator.SizeAtMost(1),
 								listvalidator.ExactlyOneOf(
-									path.MatchRelative().AtParent().AtName("agentspace"),
 									path.MatchRelative().AtParent().AtName("aws"),
 								),
 							},
@@ -362,13 +333,9 @@ func findAssociationByConfiguration(ctx context.Context, conn devopsagent.ListAs
 }
 
 // associationConfigurationMatches reports whether two service configurations
-// identify the same connection: the same target Agent Space for a constellation,
-// the same account for an AWS account association.
+// identify the same connection: the same account for an AWS account association.
 func associationConfigurationMatches(got, want awstypes.ServiceConfiguration) bool {
 	switch want := want.(type) {
-	case *awstypes.ServiceConfigurationMemberAgentspace:
-		got, ok := got.(*awstypes.ServiceConfigurationMemberAgentspace)
-		return ok && aws.ToString(got.Value.TargetAgentSpaceArn) == aws.ToString(want.Value.TargetAgentSpaceArn)
 	case *awstypes.ServiceConfigurationMemberAws:
 		got, ok := got.(*awstypes.ServiceConfigurationMemberAws)
 		return ok && aws.ToString(got.Value.AccountId) == aws.ToString(want.Value.AccountId)
@@ -389,14 +356,8 @@ type associationResourceModel struct {
 }
 
 type associationConfigurationModel struct {
-	AgentSpace fwtypes.ListNestedObjectValueOf[associationAgentSpaceModel] `tfsdk:"agentspace"`
-	AWS        fwtypes.ListNestedObjectValueOf[associationAWSModel]        `tfsdk:"aws"`
-	SourceAWS  fwtypes.ListNestedObjectValueOf[associationSourceAWSModel]  `tfsdk:"source_aws"`
-}
-
-type associationAgentSpaceModel struct {
-	RelationshipType    fwtypes.StringEnum[awstypes.AgentSpaceRelationshipType] `tfsdk:"relationship_type"`
-	TargetAgentSpaceARN types.String                                            `tfsdk:"target_agent_space_arn"`
+	AWS       fwtypes.ListNestedObjectValueOf[associationAWSModel]       `tfsdk:"aws"`
+	SourceAWS fwtypes.ListNestedObjectValueOf[associationSourceAWSModel] `tfsdk:"source_aws"`
 }
 
 type associationAWSModel struct {
@@ -424,10 +385,6 @@ var (
 func (m associationConfigurationModel) Expand(ctx context.Context) (any, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	switch {
-	case !m.AgentSpace.IsNull():
-		var configuration awstypes.AgentSpaceConfiguration
-		diags.Append(flex.Expand(ctx, m.AgentSpace, &configuration)...)
-		return &awstypes.ServiceConfigurationMemberAgentspace{Value: configuration}, diags
 	case !m.AWS.IsNull():
 		var configuration awstypes.AWSConfiguration
 		diags.Append(flex.Expand(ctx, m.AWS, &configuration)...)
@@ -437,7 +394,7 @@ func (m associationConfigurationModel) Expand(ctx context.Context) (any, diag.Di
 		diags.Append(flex.Expand(ctx, m.SourceAWS, &configuration)...)
 		return &awstypes.ServiceConfigurationMemberSourceAws{Value: configuration}, diags
 	default:
-		smerr.AddError(ctx, &diags, fmt.Errorf("one of agentspace, aws or source_aws must be configured"))
+		smerr.AddError(ctx, &diags, fmt.Errorf("one of aws or source_aws must be configured"))
 		return nil, diags
 	}
 }
@@ -445,15 +402,10 @@ func (m associationConfigurationModel) Expand(ctx context.Context) (any, diag.Di
 func (m *associationConfigurationModel) Flatten(ctx context.Context, v any) diag.Diagnostics {
 	var diags diag.Diagnostics
 
-	m.AgentSpace = fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx)
 	m.AWS = fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx)
 	m.SourceAWS = fwtypes.NewListNestedObjectValueOfNull[associationSourceAWSModel](ctx)
 
 	switch t := v.(type) {
-	case awstypes.ServiceConfigurationMemberAgentspace:
-		diags.Append(flex.Flatten(ctx, t.Value, &m.AgentSpace)...)
-	case *awstypes.ServiceConfigurationMemberAgentspace:
-		diags.Append(flex.Flatten(ctx, t.Value, &m.AgentSpace)...)
 	case awstypes.ServiceConfigurationMemberAws:
 		diags.Append(flex.Flatten(ctx, t.Value, &m.AWS)...)
 	case *awstypes.ServiceConfigurationMemberAws:

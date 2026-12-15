@@ -18,17 +18,14 @@ import (
 )
 
 const (
-	testTargetAgentSpaceARN = "arn:aws:aidevops:us-east-1:123456789012:agentspace/target"
-	testMonitorRoleARN      = "arn:aws:iam::123456789012:role/monitor"
-	testSourceRoleARN       = "arn:aws:iam::210987654321:role/source"
-	testElevatedRoleARN     = "arn:aws:iam::210987654321:role/elevated"
+	testMonitorRoleARN  = "arn:aws:iam::123456789012:role/monitor"
+	testSourceRoleARN   = "arn:aws:iam::210987654321:role/source"
+	testElevatedRoleARN = "arn:aws:iam::210987654321:role/elevated"
 )
 
 var ignoreUnexported = cmpopts.IgnoreUnexported(
-	awstypes.AgentSpaceConfiguration{},
 	awstypes.AWSConfiguration{},
 	awstypes.SourceAwsConfiguration{},
-	awstypes.ServiceConfigurationMemberAgentspace{},
 	awstypes.ServiceConfigurationMemberAws{},
 	awstypes.ServiceConfigurationMemberSourceAws{},
 )
@@ -37,9 +34,10 @@ func TestAssociationConfiguration(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	want := &awstypes.ServiceConfigurationMemberAgentspace{Value: awstypes.AgentSpaceConfiguration{
-		RelationshipType:    awstypes.AgentSpaceRelationshipTypeLead,
-		TargetAgentSpaceArn: aws.String(testTargetAgentSpaceARN),
+	want := &awstypes.ServiceConfigurationMemberAws{Value: awstypes.AWSConfiguration{
+		AccountId:        aws.String("123456789012"),
+		AccountType:      awstypes.MonitorAccountTypeMonitor,
+		AssumableRoleArn: aws.String(testMonitorRoleARN),
 	}}
 
 	var model associationResourceModel
@@ -92,23 +90,8 @@ func TestAssociationConfigurationExpand(t *testing.T) {
 		want    awstypes.ServiceConfiguration
 		wantErr bool
 	}{
-		"agentspace": {
-			model: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationAgentSpaceModel{
-					RelationshipType:    fwtypes.StringEnumValue(awstypes.AgentSpaceRelationshipTypeLead),
-					TargetAgentSpaceARN: types.StringValue(testTargetAgentSpaceARN),
-				}),
-				AWS:       fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
-				SourceAWS: fwtypes.NewListNestedObjectValueOfNull[associationSourceAWSModel](ctx),
-			},
-			want: &awstypes.ServiceConfigurationMemberAgentspace{Value: awstypes.AgentSpaceConfiguration{
-				RelationshipType:    awstypes.AgentSpaceRelationshipTypeLead,
-				TargetAgentSpaceArn: aws.String(testTargetAgentSpaceARN),
-			}},
-		},
 		"aws": {
 			model: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
 				AWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationAWSModel{
 					AccountID:            types.StringValue("123456789012"),
 					AccountType:          fwtypes.StringEnumValue(awstypes.MonitorAccountTypeMonitor),
@@ -125,8 +108,7 @@ func TestAssociationConfigurationExpand(t *testing.T) {
 		},
 		"source aws with elevated role": {
 			model: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
-				AWS:        fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
+				AWS: fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
 				SourceAWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationSourceAWSModel{
 					AccountID:            types.StringValue("210987654321"),
 					AccountType:          fwtypes.StringEnumValue(awstypes.SourceAccountTypeSource),
@@ -143,8 +125,7 @@ func TestAssociationConfigurationExpand(t *testing.T) {
 		},
 		"source aws with external id": {
 			model: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
-				AWS:        fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
+				AWS: fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
 				SourceAWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationSourceAWSModel{
 					AccountID:                  types.StringValue("210987654321"),
 					AccountType:                fwtypes.StringEnumValue(awstypes.SourceAccountTypeSource),
@@ -163,9 +144,8 @@ func TestAssociationConfigurationExpand(t *testing.T) {
 		},
 		"no configuration": {
 			model: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
-				AWS:        fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
-				SourceAWS:  fwtypes.NewListNestedObjectValueOfNull[associationSourceAWSModel](ctx),
+				AWS:       fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
+				SourceAWS: fwtypes.NewListNestedObjectValueOfNull[associationSourceAWSModel](ctx),
 			},
 			wantErr: true,
 		},
@@ -199,20 +179,6 @@ func TestAssociationConfigurationFlatten(t *testing.T) {
 		want    associationConfigurationModel
 		wantErr bool
 	}{
-		"agentspace": {
-			input: &awstypes.ServiceConfigurationMemberAgentspace{Value: awstypes.AgentSpaceConfiguration{
-				RelationshipType:    awstypes.AgentSpaceRelationshipTypeMember,
-				TargetAgentSpaceArn: aws.String(testTargetAgentSpaceARN),
-			}},
-			want: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationAgentSpaceModel{
-					RelationshipType:    fwtypes.StringEnumValue(awstypes.AgentSpaceRelationshipTypeMember),
-					TargetAgentSpaceARN: types.StringValue(testTargetAgentSpaceARN),
-				}),
-				AWS:       fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
-				SourceAWS: fwtypes.NewListNestedObjectValueOfNull[associationSourceAWSModel](ctx),
-			},
-		},
 		"aws without elevated role": {
 			input: &awstypes.ServiceConfigurationMemberAws{Value: awstypes.AWSConfiguration{
 				AccountId:        aws.String("123456789012"),
@@ -220,7 +186,6 @@ func TestAssociationConfigurationFlatten(t *testing.T) {
 				AssumableRoleArn: aws.String(testMonitorRoleARN),
 			}},
 			want: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
 				AWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationAWSModel{
 					AccountID:            types.StringValue("123456789012"),
 					AccountType:          fwtypes.StringEnumValue(awstypes.MonitorAccountTypeMonitor),
@@ -238,8 +203,7 @@ func TestAssociationConfigurationFlatten(t *testing.T) {
 				AssumableRoleArn:     aws.String(testSourceRoleARN),
 			}},
 			want: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
-				AWS:        fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
+				AWS: fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
 				SourceAWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationSourceAWSModel{
 					AccountID:            types.StringValue("210987654321"),
 					AccountType:          fwtypes.StringEnumValue(awstypes.SourceAccountTypeSource),
@@ -257,7 +221,6 @@ func TestAssociationConfigurationFlatten(t *testing.T) {
 				AssumableRoleArn:           aws.String(testMonitorRoleARN),
 			}},
 			want: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
 				AWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationAWSModel{
 					AccountID:                  types.StringValue("123456789012"),
 					AccountType:                fwtypes.StringEnumValue(awstypes.MonitorAccountTypeMonitor),
@@ -278,8 +241,7 @@ func TestAssociationConfigurationFlatten(t *testing.T) {
 				ExternalId:                 aws.String("external-id"),
 			}},
 			want: associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
-				AWS:        fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
+				AWS: fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
 				SourceAWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationSourceAWSModel{
 					AccountID:                  types.StringValue("210987654321"),
 					AccountType:                fwtypes.StringEnumValue(awstypes.SourceAccountTypeSource),
@@ -318,9 +280,6 @@ func TestAssociationConfigurationFlatten(t *testing.T) {
 func TestAssociationConfigurationMatches(t *testing.T) {
 	t.Parallel()
 
-	agentSpace := func(arn string) awstypes.ServiceConfiguration {
-		return &awstypes.ServiceConfigurationMemberAgentspace{Value: awstypes.AgentSpaceConfiguration{TargetAgentSpaceArn: aws.String(arn)}}
-	}
 	monitor := func(account string) awstypes.ServiceConfiguration {
 		return &awstypes.ServiceConfigurationMemberAws{Value: awstypes.AWSConfiguration{AccountId: aws.String(account)}}
 	}
@@ -332,14 +291,11 @@ func TestAssociationConfigurationMatches(t *testing.T) {
 		got, want awstypes.ServiceConfiguration
 		expected  bool
 	}{
-		"same target agent space":     {got: agentSpace("a"), want: agentSpace("a"), expected: true},
-		"other target agent space":    {got: agentSpace("a"), want: agentSpace("b")},
 		"same monitor account":        {got: monitor("1"), want: monitor("1"), expected: true},
 		"other monitor account":       {got: monitor("1"), want: monitor("2")},
 		"same source account":         {got: source("1"), want: source("1"), expected: true},
 		"other source account":        {got: source("1"), want: source("2")},
 		"monitor and source account":  {got: monitor("1"), want: source("1")},
-		"agentspace and monitor":      {got: agentSpace("a"), want: monitor("a")},
 		"unsupported existing type":   {got: &awstypes.ServiceConfigurationMemberSlack{}, want: monitor("1")},
 		"unsupported requested type":  {got: monitor("1"), want: &awstypes.ServiceConfigurationMemberSlack{}},
 		"nil existing configuration":  {got: nil, want: monitor("1")},
@@ -365,8 +321,8 @@ func TestFindAssociationByConfiguration(t *testing.T) {
 			Associations: []awstypes.Association{
 				{
 					AssociationId: aws.String("other"),
-					Configuration: &awstypes.ServiceConfigurationMemberAgentspace{
-						Value: awstypes.AgentSpaceConfiguration{TargetAgentSpaceArn: aws.String(testTargetAgentSpaceARN + "-other")},
+					Configuration: &awstypes.ServiceConfigurationMemberAws{
+						Value: awstypes.AWSConfiguration{AccountId: aws.String("999999999999")},
 					},
 				},
 			},
@@ -375,13 +331,10 @@ func TestFindAssociationByConfiguration(t *testing.T) {
 		{
 			Associations: []awstypes.Association{
 				{
-					AssociationId: aws.String("existing-constellation"),
-					ServiceId:     aws.String("different-service"),
-					Configuration: &awstypes.ServiceConfigurationMemberAgentspace{
-						Value: awstypes.AgentSpaceConfiguration{
-							TargetAgentSpaceArn: aws.String(testTargetAgentSpaceARN),
-							RelationshipType:    awstypes.AgentSpaceRelationshipTypeDependency,
-						},
+					AssociationId: aws.String("existing-source"),
+					ServiceId:     aws.String("aws"),
+					Configuration: &awstypes.ServiceConfigurationMemberSourceAws{
+						Value: awstypes.SourceAwsConfiguration{AccountId: aws.String("210987654321")},
 					},
 				},
 				{
@@ -399,16 +352,16 @@ func TestFindAssociationByConfiguration(t *testing.T) {
 		want   awstypes.ServiceConfiguration
 		wantID string
 	}{
-		"constellation on the second page": {
-			want:   &awstypes.ServiceConfigurationMemberAgentspace{Value: awstypes.AgentSpaceConfiguration{TargetAgentSpaceArn: aws.String(testTargetAgentSpaceARN)}},
-			wantID: "existing-constellation",
+		"source account on the second page": {
+			want:   &awstypes.ServiceConfigurationMemberSourceAws{Value: awstypes.SourceAwsConfiguration{AccountId: aws.String("210987654321")}},
+			wantID: "existing-source",
 		},
 		"monitor account": {
 			want:   &awstypes.ServiceConfigurationMemberAws{Value: awstypes.AWSConfiguration{AccountId: aws.String("123456789012")}},
 			wantID: "existing-monitor",
 		},
-		"absent constellation": {
-			want: &awstypes.ServiceConfigurationMemberAgentspace{Value: awstypes.AgentSpaceConfiguration{TargetAgentSpaceArn: aws.String(testTargetAgentSpaceARN + "-absent")}},
+		"absent monitor account": {
+			want: &awstypes.ServiceConfigurationMemberAws{Value: awstypes.AWSConfiguration{AccountId: aws.String("111111111111")}},
 		},
 		"absent source account": {
 			want: &awstypes.ServiceConfigurationMemberSourceAws{Value: awstypes.SourceAwsConfiguration{AccountId: aws.String("123456789012")}},
@@ -471,7 +424,6 @@ func TestAssociationResourceModelAutoFlex(t *testing.T) {
 		ServiceID:     types.StringValue("aws"),
 		Status:        types.StringNull(),
 		Configuration: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationConfigurationModel{
-			AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
 			AWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationAWSModel{
 				AccountID:            types.StringValue("123456789012"),
 				AccountType:          fwtypes.StringEnumValue(awstypes.MonitorAccountTypeMonitor),
@@ -529,8 +481,7 @@ func TestKeepSourceAWSExternalID(t *testing.T) {
 	model := func(externalID types.String) associationResourceModel {
 		return associationResourceModel{
 			Configuration: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationConfigurationModel{
-				AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
-				AWS:        fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
+				AWS: fwtypes.NewListNestedObjectValueOfNull[associationAWSModel](ctx),
 				SourceAWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationSourceAWSModel{
 					AccountID:        types.StringValue("210987654321"),
 					AccountType:      fwtypes.StringEnumValue(awstypes.SourceAccountTypeSource),
@@ -542,7 +493,6 @@ func TestKeepSourceAWSExternalID(t *testing.T) {
 	}
 	awsModel := associationResourceModel{
 		Configuration: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationConfigurationModel{
-			AgentSpace: fwtypes.NewListNestedObjectValueOfNull[associationAgentSpaceModel](ctx),
 			AWS: fwtypes.NewListNestedObjectValueOfPtrMust(ctx, &associationAWSModel{
 				AccountID:        types.StringValue("123456789012"),
 				AccountType:      fwtypes.StringEnumValue(awstypes.MonitorAccountTypeMonitor),

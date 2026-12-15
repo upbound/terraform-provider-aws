@@ -20,60 +20,6 @@ import (
 	"github.com/hashicorp/terraform-provider-aws/names"
 )
 
-func TestAccDevOpsAgentAssociation_constellation(t *testing.T) {
-	ctx := acctest.Context(t)
-	resourceName := "aws_devopsagent_association.test"
-	agentSpaceID := os.Getenv("DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID")
-	serviceID := os.Getenv("DEVOPSAGENT_CONSTELLATION_SERVICE_ID")
-	targetARN := os.Getenv("DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN")
-	acctest.Test(ctx, t, resource.TestCase{
-		PreCheck: func() {
-			acctest.PreCheck(ctx, t)
-			if agentSpaceID == "" || serviceID == "" || targetARN == "" {
-				t.Skip("Set DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID, DEVOPSAGENT_CONSTELLATION_SERVICE_ID, and DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN to use a dedicated constellation fixture")
-			}
-		},
-		ErrorCheck:               acctest.ErrorCheck(t, names.DevOpsAgentServiceID),
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories,
-		CheckDestroy:             testAccCheckAssociationDestroy(ctx, t),
-		Steps: []resource.TestStep{
-			{
-				Config: fmt.Sprintf(`
-resource "aws_devopsagent_association" "test" {
-  agent_space_id = %[1]q
-  service_id     = %[2]q
-
-  configuration {
-    agentspace {
-      target_agent_space_arn = %[3]q
-      relationship_type      = "lead"
-    }
-  }
-}
-`, agentSpaceID, serviceID, targetARN),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckAssociationExists(ctx, t, resourceName),
-					resource.TestCheckResourceAttrSet(resourceName, "association_id"),
-					resource.TestCheckResourceAttr(resourceName, "configuration.#", "1"),
-					resource.TestCheckResourceAttr(resourceName, "configuration.0.agentspace.#", "1"),
-					resource.TestCheckResourceAttr(resourceName, "configuration.0.agentspace.0.target_agent_space_arn", targetARN),
-					resource.TestCheckResourceAttr(resourceName, "configuration.0.agentspace.0.relationship_type", "lead"),
-					resource.TestCheckResourceAttr(resourceName, "configuration.0.aws.#", "0"),
-					resource.TestCheckResourceAttr(resourceName, "configuration.0.source_aws.#", "0"),
-				),
-			},
-			{
-				ResourceName:                         resourceName,
-				ImportState:                          true,
-				ImportStateIdFunc:                    testAccAssociationImportStateID(resourceName),
-				ImportStateVerify:                    true,
-				ImportStateVerifyIdentifierAttribute: "association_id",
-				ImportStateVerifyIgnore:              []string{"status"},
-			},
-		},
-	})
-}
-
 func TestAccDevOpsAgentAssociation_aws(t *testing.T) {
 	ctx := acctest.Context(t)
 	resourceName := "aws_devopsagent_association.test"
@@ -90,7 +36,6 @@ func TestAccDevOpsAgentAssociation_aws(t *testing.T) {
 					testAccCheckAssociationExists(ctx, t, resourceName),
 					resource.TestCheckResourceAttrSet(resourceName, "association_id"),
 					resource.TestCheckResourceAttr(resourceName, "service_id", "aws"),
-					resource.TestCheckResourceAttr(resourceName, "configuration.0.agentspace.#", "0"),
 					resource.TestCheckResourceAttr(resourceName, "configuration.0.aws.#", "1"),
 					acctest.CheckResourceAttrAccountID(ctx, resourceName, "configuration.0.aws.0.account_id"),
 					resource.TestCheckResourceAttr(resourceName, "configuration.0.aws.0.account_type", "monitor"),

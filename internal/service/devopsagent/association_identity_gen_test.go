@@ -23,9 +23,9 @@ import (
 func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 	ctx := acctest.Context(t)
 
-	acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID")
-	acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_SERVICE_ID")
-	acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN")
+	acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")
+	acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")
+	acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")
 	resourceName := "aws_devopsagent_association.test"
 	rName := acctest.RandomWithPrefix(t, acctest.ResourcePrefix)
 
@@ -42,10 +42,10 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/Association/basic/"),
 				ConfigVariables: config.Variables{
-					acctest.CtRName: config.StringVariable(rName),
-					"DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID":         config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID")),
-					"DEVOPSAGENT_CONSTELLATION_SERVICE_ID":             config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_SERVICE_ID")),
-					"DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN")),
+					acctest.CtRName:                             config.StringVariable(rName),
+					"DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID":    config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")),
+					"DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")),
+					"DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN":   config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")),
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					testAccCheckAssociationExists(ctx, t, resourceName),
@@ -67,10 +67,10 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/Association/basic/"),
 				ConfigVariables: config.Variables{
-					acctest.CtRName: config.StringVariable(rName),
-					"DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID":         config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID")),
-					"DEVOPSAGENT_CONSTELLATION_SERVICE_ID":             config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_SERVICE_ID")),
-					"DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN")),
+					acctest.CtRName:                             config.StringVariable(rName),
+					"DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID":    config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")),
+					"DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")),
+					"DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN":   config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")),
 				},
 				ImportStateKind:                      resource.ImportCommandWithID,
 				ImportStateIdFunc:                    testAccAssociationImportStateID(resourceName),
@@ -84,10 +84,10 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/Association/basic/"),
 				ConfigVariables: config.Variables{
-					acctest.CtRName: config.StringVariable(rName),
-					"DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID":         config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID")),
-					"DEVOPSAGENT_CONSTELLATION_SERVICE_ID":             config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_SERVICE_ID")),
-					"DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN")),
+					acctest.CtRName:                             config.StringVariable(rName),
+					"DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID":    config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")),
+					"DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")),
+					"DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN":   config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")),
 				},
 				ResourceName:      resourceName,
 				ImportState:       true,
@@ -106,10 +106,10 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/Association/basic/"),
 				ConfigVariables: config.Variables{
-					acctest.CtRName: config.StringVariable(rName),
-					"DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID":         config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_AGENT_SPACE_ID")),
-					"DEVOPSAGENT_CONSTELLATION_SERVICE_ID":             config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_SERVICE_ID")),
-					"DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_CONSTELLATION_TARGET_AGENT_SPACE_ARN")),
+					acctest.CtRName:                             config.StringVariable(rName),
+					"DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID":    config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")),
+					"DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")),
+					"DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN":   config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")),
 				},
 				ResourceName:    resourceName,
 				ImportState:     true,
