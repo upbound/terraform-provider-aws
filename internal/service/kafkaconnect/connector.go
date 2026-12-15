@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -333,26 +334,22 @@ func resourceConnector() *schema.Resource {
 				"plugin": {
 					Type:     schema.TypeSet,
 					Required: true,
-					ForceNew: true,
 					Elem: &schema.Resource{
 						Schema: map[string]*schema.Schema{
 							"custom_plugin": {
 								Type:     schema.TypeList,
 								MaxItems: 1,
 								Required: true,
-								ForceNew: true,
 								Elem: &schema.Resource{
 									Schema: map[string]*schema.Schema{
 										names.AttrARN: {
 											Type:         schema.TypeString,
 											Required:     true,
-											ForceNew:     true,
 											ValidateFunc: verify.ValidARN,
 										},
 										"revision": {
 											Type:     schema.TypeInt,
 											Required: true,
-											ForceNew: true,
 										},
 									},
 								},
@@ -376,19 +373,16 @@ func resourceConnector() *schema.Resource {
 					Type:     schema.TypeList,
 					MaxItems: 1,
 					Optional: true,
-					ForceNew: true,
 					Elem: &schema.Resource{
 						Schema: map[string]*schema.Schema{
 							names.AttrARN: {
 								Type:         schema.TypeString,
 								Required:     true,
-								ForceNew:     true,
 								ValidateFunc: verify.ValidARN,
 							},
 							"revision": {
 								Type:     schema.TypeInt,
 								Required: true,
-								ForceNew: true,
 							},
 						},
 					},
@@ -561,6 +555,36 @@ func resourceConnectorUpdate(ctx context.Context, d *schema.ResourceData, meta a
 				return sdkdiag.AppendErrorf(diags, "waiting for MSK Connect Connector (%s) update: %s", d.Id(), err)
 			}
 		}
+
+		if d.HasChange("plugin") || d.HasChange("worker_configuration") {
+			input := &kafkaconnect.UpdateConnectorInput{
+				ConnectorArn:   aws.String(d.Id()),
+				CurrentVersion: aws.String(currentVersion),
+				Plugins:        expandPluginUpdates(d.Get("plugin").(*schema.Set).List()),
+			}
+
+			if d.HasChange("worker_configuration") {
+				if v, ok := d.GetOk("worker_configuration"); ok && len(v.([]any)) > 0 && v.([]any)[0] != nil {
+					input.WorkerConfiguration = expandWorkerConfigurationUpdate(v.([]any)[0].(map[string]any))
+				} else {
+					input.UseDefaultWorkerConfiguration = true
+				}
+			}
+
+			output, err := conn.UpdateConnector(ctx, input)
+
+			if err != nil {
+				return sdkdiag.AppendErrorf(diags, "updating MSK Connect Connector plugin (%s): %s", d.Id(), err)
+			}
+
+			if _, err := waitConnectorOperationSucceeded(ctx, conn, aws.ToString(output.ConnectorOperationArn), d.Timeout(schema.TimeoutUpdate)); err != nil {
+				return sdkdiag.AppendErrorf(diags, "waiting for MSK Connect Connector (%s) plugin update: %s", d.Id(), err)
+			}
+
+			if _, err := waitConnectorUpdated(ctx, conn, d.Id(), d.Timeout(schema.TimeoutUpdate)); err != nil {
+				return sdkdiag.AppendErrorf(diags, "waiting for MSK Connect Connector (%s) update: %s", d.Id(), err)
+			}
+		}
 	}
 
 	return append(diags, resourceConnectorRead(ctx, d, meta)...)
@@ -670,6 +694,61 @@ func waitConnectorUpdated(ctx context.Context, conn *kafkaconnect.Client, arn st
 	}
 
 	return nil, err
+}
+
+func statusConnectorOperation(conn *kafkaconnect.Client, arn string) retry.StateRefreshFunc {
+	return func(ctx context.Context) (any, string, error) {
+		input := &kafkaconnect.DescribeConnectorOperationInput{
+			ConnectorOperationArn: aws.String(arn),
+		}
+
+		output, err := conn.DescribeConnectorOperation(ctx, input)
+
+		if err != nil {
+			return nil, "", err
+		}
+
+		return output, string(output.ConnectorOperationState), nil
+	}
+}
+
+func waitConnectorOperationSucceeded(ctx context.Context, conn *kafkaconnect.Client, arn string, timeout time.Duration) (*kafkaconnect.DescribeConnectorOperationOutput, error) {
+	stateConf := &retry.StateChangeConf{
+		Pending: enum.Slice(
+			awstypes.ConnectorOperationStatePending,
+			awstypes.ConnectorOperationStateUpdateInProgress,
+			awstypes.ConnectorOperationStateRollbackInProgress,
+		),
+		Target:  enum.Slice(awstypes.ConnectorOperationStateUpdateComplete),
+		Refresh: statusConnectorOperation(conn, arn),
+		Timeout: timeout,
+	}
+
+	outputRaw, err := stateConf.WaitForStateContext(ctx)
+
+	if output, ok := outputRaw.(*kafkaconnect.DescribeConnectorOperationOutput); ok {
+		if state := output.ConnectorOperationState; state != awstypes.ConnectorOperationStateUpdateComplete {
+			retry.SetLastError(err, connectorOperationError(arn, output))
+		}
+
+		return output, err
+	}
+
+	return nil, err
+}
+
+func connectorOperationError(arn string, output *kafkaconnect.DescribeConnectorOperationOutput) error {
+	errInfo := "unknown error"
+	if ei := output.ErrorInfo; ei != nil {
+		errInfo = fmt.Sprintf("%s: %s", aws.ToString(ei.Code), aws.ToString(ei.Message))
+	}
+
+	steps := make([]string, len(output.OperationSteps))
+	for i, step := range output.OperationSteps {
+		steps[i] = fmt.Sprintf("%s=%s", string(step.StepType), string(step.StepState))
+	}
+
+	return fmt.Errorf("connector operation (%s): %s, steps (%s)", arn, errInfo, strings.Join(steps, ", "))
 }
 
 func waitConnectorDeleted(ctx context.Context, conn *kafkaconnect.Client, arn string, timeout time.Duration) (*kafkaconnect.DescribeConnectorOutput, error) {
@@ -1105,6 +1184,81 @@ func expandS3LogDelivery(tfMap map[string]any) *awstypes.S3LogDelivery {
 
 	if v, ok := tfMap[names.AttrPrefix].(string); ok && v != "" {
 		apiObject.Prefix = aws.String(v)
+	}
+
+	return apiObject
+}
+
+func expandPluginUpdates(tfList []any) []awstypes.PluginUpdate {
+	if len(tfList) == 0 {
+		return nil
+	}
+
+	var apiObjects []awstypes.PluginUpdate
+
+	for _, tfMapRaw := range tfList {
+		tfMap, ok := tfMapRaw.(map[string]any)
+		if !ok {
+			continue
+		}
+
+		apiObject := expandPluginUpdate(tfMap)
+
+		if apiObject == nil {
+			continue
+		}
+
+		apiObjects = append(apiObjects, *apiObject)
+	}
+
+	return apiObjects
+}
+
+func expandPluginUpdate(tfMap map[string]any) *awstypes.PluginUpdate {
+	if tfMap == nil {
+		return nil
+	}
+
+	apiObject := &awstypes.PluginUpdate{}
+
+	if v, ok := tfMap["custom_plugin"].([]any); ok && len(v) > 0 && v[0] != nil {
+		apiObject.CustomPlugin = expandCustomPluginUpdate(v[0].(map[string]any))
+	}
+
+	return apiObject
+}
+
+func expandCustomPluginUpdate(tfMap map[string]any) *awstypes.CustomPluginUpdate {
+	if tfMap == nil {
+		return nil
+	}
+
+	apiObject := &awstypes.CustomPluginUpdate{}
+
+	if v, ok := tfMap[names.AttrARN].(string); ok && v != "" {
+		apiObject.CustomPluginArn = aws.String(v)
+	}
+
+	if v, ok := tfMap["revision"].(int); ok && v != 0 {
+		apiObject.Revision = aws.Int64(int64(v))
+	}
+
+	return apiObject
+}
+
+func expandWorkerConfigurationUpdate(tfMap map[string]any) *awstypes.WorkerConfigurationUpdate {
+	if tfMap == nil {
+		return nil
+	}
+
+	apiObject := &awstypes.WorkerConfigurationUpdate{}
+
+	if v, ok := tfMap["revision"].(int); ok && v != 0 {
+		apiObject.Revision = aws.Int64(int64(v))
+	}
+
+	if v, ok := tfMap[names.AttrARN].(string); ok && v != "" {
+		apiObject.WorkerConfigurationArn = aws.String(v)
 	}
 
 	return apiObject

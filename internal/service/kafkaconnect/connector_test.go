@@ -193,6 +193,22 @@ func TestAccKafkaConnectConnector_update(t *testing.T) {
 				ImportStateVerify: true,
 			},
 			{
+				Config: testAccConnectorConfig_pluginUpdated(rName),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					testAccCheckConnectorExists(ctx, t, resourceName),
+					resource.TestCheckResourceAttr(resourceName, "plugin.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceName, "plugin.*", map[string]string{
+						"custom_plugin.#": "1",
+					}),
+					resource.TestCheckTypeSetElemAttrPair(resourceName, "plugin.*.custom_plugin.0.arn", "aws_mskconnect_custom_plugin.test2", names.AttrARN),
+				),
+			},
+			{
 				Config: testAccConnectorConfig_allAttributesCapacityAndConnectorConfigUpdated(rName),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					testAccCheckConnectorExists(ctx, t, resourceName),
@@ -653,6 +669,100 @@ resource "aws_mskconnect_connector" "test" {
     custom_plugin {
       arn      = aws_mskconnect_custom_plugin.test.arn
       revision = aws_mskconnect_custom_plugin.test.latest_revision
+    }
+  }
+
+  service_execution_role_arn = aws_iam_role.test.arn
+
+  worker_configuration {
+    arn      = aws_mskconnect_worker_configuration.test.arn
+    revision = aws_mskconnect_worker_configuration.test.latest_revision
+  }
+
+  depends_on = [aws_iam_role_policy.test, aws_vpc_endpoint.test]
+}
+`, rName))
+}
+
+func testAccConnectorConfig_pluginUpdated(rName string) string {
+	return acctest.ConfigCompose(
+		testAccCustomPluginConfig_basic(rName),
+		testAccWorkerConfigurationConfig_basic(rName),
+		testAccConnectorConfig_base(rName),
+		fmt.Sprintf(`
+resource "aws_mskconnect_custom_plugin" "test2" {
+  name         = "%[1]s-2"
+  content_type = "ZIP"
+
+  location {
+    s3 {
+      bucket_arn = aws_s3_bucket.test.arn
+      file_key   = aws_s3_object.test.key
+    }
+  }
+}
+
+resource "aws_cloudwatch_log_group" "test" {
+  name = %[1]q
+}
+
+resource "aws_mskconnect_connector" "test" {
+  name = %[1]q
+
+  kafkaconnect_version = "2.7.1"
+
+  capacity {
+    provisioned_capacity {
+      worker_count = 4
+    }
+  }
+
+  connector_configuration = {
+    "connector.class" = "com.github.jcustenborder.kafka.connect.simulator.SimulatorSinkConnector"
+    "tasks.max"       = "1"
+    "topics"          = "t1, t2"
+  }
+
+  kafka_cluster {
+    apache_kafka_cluster {
+      bootstrap_servers = aws_msk_cluster.test.bootstrap_brokers_tls
+
+      vpc {
+        security_groups = [aws_security_group.test.id]
+        subnets         = aws_subnet.test[*].id
+      }
+    }
+  }
+
+  kafka_cluster_client_authentication {
+    authentication_type = "NONE"
+  }
+
+  kafka_cluster_encryption_in_transit {
+    encryption_type = "TLS"
+  }
+
+  log_delivery {
+    worker_log_delivery {
+      cloudwatch_logs {
+        enabled   = true
+        log_group = aws_cloudwatch_log_group.test.name
+      }
+
+      firehose {
+        enabled = false
+      }
+
+      s3 {
+        enabled = false
+      }
+    }
+  }
+
+  plugin {
+    custom_plugin {
+      arn      = aws_mskconnect_custom_plugin.test2.arn
+      revision = aws_mskconnect_custom_plugin.test2.latest_revision
     }
   }
 
