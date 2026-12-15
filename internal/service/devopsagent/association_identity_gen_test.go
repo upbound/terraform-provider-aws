@@ -27,7 +27,6 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 	acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")
 	acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")
 	resourceName := "aws_devopsagent_association.test"
-	rName := acctest.RandomWithPrefix(t, acctest.ResourcePrefix)
 
 	acctest.ParallelTest(ctx, t, resource.TestCase{
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
@@ -42,7 +41,6 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/Association/basic/"),
 				ConfigVariables: config.Variables{
-					acctest.CtRName:                             config.StringVariable(rName),
 					"DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID":    config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")),
 					"DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")),
 					"DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN":   config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")),
@@ -67,7 +65,6 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/Association/basic/"),
 				ConfigVariables: config.Variables{
-					acctest.CtRName:                             config.StringVariable(rName),
 					"DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID":    config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")),
 					"DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")),
 					"DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN":   config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")),
@@ -84,7 +81,6 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/Association/basic/"),
 				ConfigVariables: config.Variables{
-					acctest.CtRName:                             config.StringVariable(rName),
 					"DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID":    config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")),
 					"DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")),
 					"DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN":   config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")),
@@ -106,7 +102,6 @@ func TestAccDevOpsAgentAssociation_Identity_basic(t *testing.T) {
 			{
 				ConfigDirectory: config.StaticDirectory("testdata/Association/basic/"),
 				ConfigVariables: config.Variables{
-					acctest.CtRName:                             config.StringVariable(rName),
 					"DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID":    config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID")),
 					"DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID": config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ACCOUNT_ID")),
 					"DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN":   config.StringVariable(acctest.SkipIfEnvVarNotSet(t, "DEVOPSAGENT_ASSOCIATION_SOURCE_ROLE_ARN")),

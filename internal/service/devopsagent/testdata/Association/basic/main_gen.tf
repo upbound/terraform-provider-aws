@@ -14,11 +14,6 @@ resource "aws_devopsagent_association" "test" {
   }
 }
 
-variable "rName" {
-  description = "Name for resource"
-  type        = string
-  nullable    = false
-}
 
 variable "DEVOPSAGENT_ASSOCIATION_AGENT_SPACE_ID" {
   type     = string
