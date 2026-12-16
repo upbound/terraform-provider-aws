@@ -8,6 +8,7 @@ var (
 	ResourceAgentSpace = newAgentSpaceResource
 	ResourceAsset      = newAssetResource
 
-	FindAgentSpaceByID    = findAgentSpaceByID
-	FindAssetByTwoPartKey = findAssetByTwoPartKey
+	FindAgentSpaceByID            = findAgentSpaceByID
+	FindOperatorAppByAgentSpaceID = findOperatorAppByAgentSpaceID
+	FindAssetByTwoPartKey         = findAssetByTwoPartKey
 )
